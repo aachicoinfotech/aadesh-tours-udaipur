@@ -67,10 +67,10 @@ window.BillingView = {
         if (!modal || !content) return;
 
         const trips = JSON.parse(localStorage.getItem('aadesh_trips') || '[]');
-        let inv = {
-            clientName: '', vehicle: '',
+        let inv = { 
+            clientName: '', vehicle: '', 
             particulars: [{ route: '', rate: 0, km: 0, amount: 0 }],
-            toll: 0, nightCh: 0, gst: 0, grandTotal: 0
+            toll: 0, nightCh: 0, gst: 0, grandTotal: 0 
         };
 
         if (id) {
@@ -126,7 +126,7 @@ window.BillingView = {
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-3 bg-slate-950 p-3 rounded border border-slate-800">
+                    <div class="grid grid-cols-3 gap-3 bg-slate-950 p-3 rounded border border-slate-800">
                         <div>
                             <label class="form-label text-slate-300">Toll / Park (₹)</label>
                             <input type="number" id="inv-toll" value="${inv.toll}" oninput="BillingView.calcTotal()" class="form-input bg-slate-900 text-white font-mono">
@@ -134,6 +134,10 @@ window.BillingView = {
                         <div>
                             <label class="form-label text-slate-300">Night Ch. (₹)</label>
                             <input type="number" id="inv-night" value="${inv.nightCh}" oninput="BillingView.calcTotal()" class="form-input bg-slate-900 text-white font-mono">
+                        </div>
+                        <div>
+                            <label class="form-label text-slate-300">GST (₹)</label>
+                            <input type="number" id="inv-gst" value="${inv.gst}" oninput="BillingView.calcTotal()" class="form-input bg-slate-900 text-white font-mono">
                         </div>
                     </div>
 
@@ -176,8 +180,9 @@ window.BillingView = {
 
         const toll = parseFloat(document.getElementById('inv-toll')?.value) || 0;
         const night = parseFloat(document.getElementById('inv-night')?.value) || 0;
+        const gst = parseFloat(document.getElementById('inv-gst')?.value) || 0;
 
-        const grand = subtotal + toll + night;
+        const grand = subtotal + toll + night + gst;
         const display = document.getElementById('inv-display-total');
         if (display) display.innerText = '₹' + grand;
     },
@@ -206,7 +211,7 @@ window.BillingView = {
                     BillingView.addRow(r.assignment || 'Duty Slip Route', 12, rowKm, rowAmt);
                 });
             } else {
-                BillingView.addRow(t.category || 'Trip Fare', 12, t.totalKm || 0, (t.totalKm || 0) * 12);
+                BillingView.addRow(t.category || 'Trip Fare', 12, t.totalKm || 0, t.totalKm * 12);
             }
         }
         BillingView.calcTotal();
@@ -218,7 +223,7 @@ window.BillingView = {
         const vehicle = document.getElementById('inv-vehicle').value.trim();
         const toll = parseFloat(document.getElementById('inv-toll').value) || 0;
         const nightCh = parseFloat(document.getElementById('inv-night').value) || 0;
-        const gst = 0;
+        const gst = parseFloat(document.getElementById('inv-gst').value) || 0;
 
         let particulars = [];
         let subtotal = 0;
@@ -231,7 +236,7 @@ window.BillingView = {
             subtotal += amount;
         });
 
-        const grandTotal = subtotal + toll + nightCh;
+        const grandTotal = subtotal + toll + nightCh + gst;
         const date = new Date().toISOString().split('T')[0];
 
         let invoices = JSON.parse(localStorage.getItem('aadesh_invoices') || '[]');
@@ -263,20 +268,17 @@ window.BillingView = {
         const comp = JSON.parse(localStorage.getItem('aadesh_company_profile') || '{}');
         const compName = comp.name || 'AADESH TOURS';
         const proprietorName = comp.proprietor || 'Chetan Nath';
-        const compAddress = '12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001';
-        const compPhone = comp.phones || '9602842390';
+        const compAddress = comp.address || '12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001';
+        const compPhones = comp.phones || '9602842390';
         const compEmail = comp.email || 'chetan88@gmail.com';
         const panNo = comp.pan || 'BUYPN7082C';
         const udyamNo = comp.udyam || 'UDYAM-RJ-33-0043577';
         const sanNo = comp.san || '8006230025000629';
-        const bankHolder = comp.holder || compName;
+        const bankHolder = comp.holder || 'Chetan Nath';
         const bankName = comp.bankName || 'Union Bank of India';
         const bankIfsc = comp.ifsc || 'UBIN0576018';
         const bankAcc = comp.acc || '310102010460967';
         const logo = comp.logo || '1000072139.jpg';
-
-        const particularsTotal = (inv.particulars || []).reduce((s, p) => s + (parseFloat(p.amount) || 0), 0);
-        const subtotal = particularsTotal + (parseFloat(inv.toll) || 0) + (parseFloat(inv.nightCh) || 0);
 
         content.innerHTML = `
             <div class="p-6 space-y-4 bg-white text-slate-900 rounded-xl font-sans border-4 border-red-700">
@@ -289,14 +291,14 @@ window.BillingView = {
                 </div>
 
                 <div class="text-center border-b-2 border-red-700 pb-2 space-y-0.5 relative">
-                    ${logo ? `<img src="${logo}" alt="Aadesh Tours Udaipur Logo" class="left-2 top-0 h-14 w-auto object-contain">` : ''}
+                    ${logo ? `<img src="${logo}" alt="Logo" class="absolute left-2 top-0 h-14 w-auto object-contain">` : ''}
                     <div class="text-xs font-bold tracking-widest text-red-700 uppercase">INVOICE</div>
                     <h1 class="text-2xl font-black tracking-wider text-red-700">${compName}</h1>
                     <p class="text-base font-black tracking-widest text-red-700">— UDAIPUR —</p>
                     <p class="text-[11px] font-bold text-slate-800">${compAddress}</p>
-                    <p class="text-[11px] font-bold text-slate-800">Mob. ${compPhone} | ${compEmail} | Prop.: ${proprietorName}</p>
+                    <p class="text-[11px] font-bold text-slate-800">Mob. ${compPhones} | ${compEmail} | Prop.: ${proprietorName}</p>
                     <p class="text-[10px] font-bold text-slate-800">PAN: ${panNo} | Udyam: ${udyamNo} | SAN: ${sanNo}</p>
-                    <p class="text-[10px] font-bold text-red-600 bg-red-50 py-0.5 mt-1 border border-red-200">All Type Of Taxi Tourist Cars (A.C. And Non A.C.) 24 Hours Available • Non-GST Invoice</p>
+                    <p class="text-[10px] font-bold text-red-600 bg-red-50 py-0.5 mt-1 border border-red-200">All Type Of Taxi Tourist Cars (a.c. And Non A.c.) 24 Hours Available • Non-GST Invoice</p>
                 </div>
 
                 <div class="border-2 border-red-700 text-xs p-2 grid grid-cols-12 gap-2">
@@ -305,7 +307,7 @@ window.BillingView = {
                         <div><strong>Vehicle No.</strong> <span class="border-b border-dotted border-slate-600 pb-0.5 px-1 font-mono font-bold">${inv.vehicle || 'N/A'}</span></div>
                     </div>
                     <div class="col-span-4 space-y-1 text-right">
-                        <div><strong>Invoice No.</strong> <span class="font-mono font-bold text-red-700">${inv.id}</span></div>
+                        <div><strong>Bill No.</strong> <span class="font-mono font-bold text-red-700">${inv.id}</span></div>
                         <div><strong>Date:</strong> <span class="font-mono">${inv.date}</span></div>
                     </div>
                 </div>
@@ -321,12 +323,12 @@ window.BillingView = {
                             </tr>
                         </thead>
                         <tbody>
-                            ${(inv.particulars || []).map(p => `
+                            ${inv.particulars.map(p => `
                                 <tr class="border-b border-red-300">
                                     <td class="p-2 border-r border-red-300 font-bold">${p.route}</td>
                                     <td class="p-2 border-r border-red-300 text-center font-mono">${p.rate || ''}</td>
                                     <td class="p-2 border-r border-red-300 text-center font-mono">${p.km || ''}</td>
-                                    <td class="p-2 text-right font-mono font-bold">₹${p.amount || 0}</td>
+                                    <td class="p-2 text-right font-mono font-bold">₹${p.amount}</td>
                                 </tr>
                             `).join('')}
 
@@ -338,9 +340,17 @@ window.BillingView = {
                                 <td colspan="3" class="p-1.5 border-r border-red-300 text-right font-bold">NIGHT CH.</td>
                                 <td class="p-1.5 text-right font-mono">₹${inv.nightCh || 0}</td>
                             </tr>
-                            <tr class="bg-red-50 font-black text-sm border-t-2 border-red-700">
+                            <tr class="border-b border-red-300">
+                                <td colspan="3" class="p-1.5 border-r border-red-300 text-right font-bold">TOTAL</td>
+                                <td class="p-1.5 text-right font-mono font-bold">₹${(inv.particulars.reduce((s,p)=>s+p.amount,0) + inv.toll + inv.nightCh)}</td>
+                            </tr>
+                            <tr class="border-b-2 border-red-700">
+                                <td colspan="3" class="p-1.5 border-r border-red-700 text-right font-bold">GST</td>
+                                <td class="p-1.5 text-right font-mono">₹${inv.gst || 0}</td>
+                            </tr>
+                            <tr class="bg-red-50 font-black text-sm">
                                 <td colspan="3" class="p-2 border-r border-red-700 text-right text-red-800">G.TOTAL</td>
-                                <td class="p-2 text-right font-mono text-red-700">₹${inv.grandTotal ?? subtotal}</td>
+                                <td class="p-2 text-right font-mono text-red-700">₹${inv.grandTotal}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -356,8 +366,9 @@ window.BillingView = {
                     </div>
                     <div class="border border-red-700 p-2 space-y-0.5">
                         <div class="font-bold text-red-700 border-b border-red-300 pb-0.5">Terms & Conditions</div>
-                        <div>• Non-GST Invoice (No GST charged).</div>
                         <div>• Toll Tax, Border Tax, Parking, No Entry pay by party.</div>
+                        <div>• Night Charges Rs.300/- Extra.</div>
+                        <div>• Per day Running 300 k.m.</div>
                         <div>• All Subject to Udaipur Jurisdiction Only. E.&O.E.</div>
                     </div>
                 </div>
@@ -382,3 +393,4 @@ window.BillingView = {
         this.loadInvoicesData();
     }
 };
+```[cite: 1, 2, 3, 6, 8]
