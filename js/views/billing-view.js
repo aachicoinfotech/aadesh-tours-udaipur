@@ -292,106 +292,24 @@ window.BillingView = {
                     </div>
                 </div>
 
-                <div class="text-center border-b-2 border-red-700 pb-2 space-y-0.5 relative">
-                    ${logo ? `<img src="${logo}" alt="Logo" class="absolute left-2 top-0 h-14 w-auto object-contain">` : ''}
-                    <div class="text-xs font-bold tracking-widest text-red-700 uppercase">INVOICE</div>
-                    <h1 class="text-2xl font-black tracking-wider text-red-700">${compName}</h1>
-                    <p class="text-base font-black tracking-widest text-red-700">— UDAIPUR —</p>
-                    <p class="text-[11px] font-bold text-slate-800">${compAddress}</p>
-                    <p class="text-[11px] font-bold text-slate-800">Mob. ${compPhones} | ${compEmail} | Prop.: ${proprietorName}</p>
-                    <p class="text-[10px] font-bold text-slate-800">PAN: ${panNo} | Udyam: ${udyamNo}</p>
-                    <p class="text-[10px] font-bold text-red-600 bg-red-50 py-0.5 mt-1 border border-red-200">All Type Of Taxi Tourist Cars (a.c. And Non A.c.) 24 Hours Available • Non-GST Invoice</p>
+                <div class="border-b-2 border-red-700 pb-2 space-y-0.5">
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="flex-shrink-0">
+                            ${logo ? `<img src="${logo}" alt="Logo" class="h-24 sm:h-28 max-w-[160px] w-auto object-contain rounded">` : ''}
+                        </div>
+                        <div class="text-center flex-1 space-y-0.5">
+                            <div class="text-xs font-bold tracking-widest text-red-700 uppercase">INVOICE</div>
+                            <h1 class="text-2xl font-black tracking-wider text-red-700">${compName}</h1>
+                            <p class="text-base font-black tracking-widest text-red-700">— UDAIPUR —</p>
+                            <p class="text-[11px] font-bold text-slate-800">${compAddress}</p>
+                            <p class="text-[11px] font-bold text-slate-800">Mob. ${compPhones} | ${compEmail} \vert{} Prop.:${proprietorName}</p>
+                            <p class="text-[10px] font-bold text-slate-800">PAN: ${panNo} \vert{} Udyam:${udyamNo}</p>
+                        </div>
+                    </div>
+                    <p class="text-[10px] font-bold text-red-600 bg-red-50 py-0.5 mt-1 border border-red-200 text-center">All Type Of Taxi Tourist Cars (AC And Non AC) 24 Hours Available • Non-GST Invoice</p>
                 </div>
 
                 <div class="border-2 border-red-700 text-xs p-2 grid grid-cols-12 gap-2">
                     <div class="col-span-8 space-y-1">
                         <div><strong>M/s.</strong> <span class="border-b border-dotted border-slate-600 pb-0.5 px-1 font-bold">${inv.clientName}</span></div>
-                        <div><strong>Vehicle No.</strong> <span class="border-b border-dotted border-slate-600 pb-0.5 px-1 font-mono font-bold">${inv.vehicle || 'N/A'}</span></div>
-                    </div>
-                    <div class="col-span-4 space-y-1 text-right">
-                        <div><strong>Bill No.</strong> <span class="font-mono font-bold text-red-700">${inv.id}</span></div>
-                        <div><strong>Date:</strong> <span class="font-mono">${inv.date}</span></div>
-                    </div>
-                </div>
-
-                <div class="border-2 border-red-700 text-xs">
-                    <table class="w-full border-collapse">
-                        <thead>
-                            <tr class="bg-red-50 text-red-800 border-b-2 border-red-700 text-center font-bold">
-                                <th class="p-1.5 border-r border-red-700 text-left w-1/2">PARTICULAR</th>
-                                <th class="p-1.5 border-r border-red-700 w-16">RATE</th>
-                                <th class="p-1.5 border-r border-red-700 w-20">TOTAL K.M.</th>
-                                <th class="p-1.5 w-24">AMOUNT</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${(inv.particulars || []).map(p => `
-                                <tr class="border-b border-red-300">
-                                    <td class="p-2 border-r border-red-300 font-bold">${p.route}</td>
-                                    <td class="p-2 border-r border-red-300 text-center font-mono">${p.rate || ''}</td>
-                                    <td class="p-2 border-r border-red-300 text-center font-mono">${p.km || ''}</td>
-                                    <td class="p-2 text-right font-mono font-bold">₹${p.amount || 0}</td>
-                                </tr>
-                            `).join('')}
-
-                            <tr class="border-b border-red-300">
-                                <td colspan="3" class="p-1.5 border-r border-red-300 text-right font-bold">TOLL/PARK.</td>
-                                <td class="p-1.5 text-right font-mono">₹${inv.toll || 0}</td>
-                            </tr>
-                            <tr class="border-b border-red-300">
-                                <td colspan="3" class="p-1.5 border-r border-red-300 text-right font-bold">NIGHT CH.</td>
-                                <td class="p-1.5 text-right font-mono">₹${inv.nightCh || 0}</td>
-                            </tr>
-                            <tr class="border-b border-red-300">
-                                <td colspan="3" class="p-1.5 border-r border-red-300 text-right font-bold">TOTAL</td>
-                                <td class="p-1.5 text-right font-mono font-bold">₹${totalBeforeGst}</td>
-                            </tr>
-                            <tr class="border-b-2 border-red-700">
-                                <td colspan="3" class="p-1.5 border-r border-red-700 text-right font-bold">GST</td>
-                                <td class="p-1.5 text-right font-mono">₹${inv.gst || 0}</td>
-                            </tr>
-                            <tr class="bg-red-50 font-black text-sm">
-                                <td colspan="3" class="p-2 border-r border-red-700 text-right text-red-800">G.TOTAL</td>
-                                <td class="p-2 text-right font-mono text-red-700">₹${inv.grandTotal || totalBeforeGst}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2 text-[10px]">
-                    <div class="border border-red-700 p-2 space-y-0.5">
-                        <div class="font-bold text-red-700 border-b border-red-300 pb-0.5">Bank Details</div>
-                        <div>Name : ${bankHolder}</div>
-                        <div>Bank : ${bankName}</div>
-                        <div>IFSC : ${bankIfsc}</div>
-                        <div>A/C No. : ${bankAcc}</div>
-                    </div>
-                    <div class="border border-red-700 p-2 space-y-0.5">
-                        <div class="font-bold text-red-700 border-b border-red-300 pb-0.5">Terms & Conditions</div>
-                        <div>• Toll Tax, Border Tax, Parking, No Entry pay by party.</div>
-                        <div>• Night Charges Rs.300/- Extra.</div>
-                        <div>• Per day Running 300 k.m.</div>
-                        <div>• All Subject to Udaipur Jurisdiction Only. E.&O.E.</div>
-                    </div>
-                </div>
-
-                <div class="flex justify-between items-end pt-4 text-xs font-bold">
-                    <div class="border-t border-slate-900 pt-1 px-4 text-center">Customer's Sig.</div>
-                    <div class="text-center space-y-2">
-                        <div class="text-sm font-script text-red-700">${proprietorName}</div>
-                        <div class="border-t border-slate-900 pt-1 px-4 text-center">For ${compName}</div>
-                    </div>
-                </div>
-            </div>
-        `;
-        modal.classList.remove('hidden');
-    },
-
-    deleteInvoice: function(id) {
-        if (!confirm('Kya aap is bill ko delete karna chahte hain?')) return;
-        let invoices = JSON.parse(localStorage.getItem('aadesh_invoices') || '[]');
-        invoices = invoices.filter(i => i.id !== id);
-        localStorage.setItem('aadesh_invoices', JSON.stringify(invoices));
-        this.loadInvoicesData();
-    }
-};
+                        <div><strong>Vehicle No.</strong> <span class="border-b border-
