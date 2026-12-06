@@ -1,15 +1,11 @@
 // js/services/invoice-service.js
-// Aadesh Tours Udaipur - Non-GST & Optional GST Invoicing System
+// Aadesh Tours Udaipur - GST & Non-GST Invoicing System (Phase 10)
 
 import { db } from "../config/firebase-config.js";
 import { COLLECTIONS } from "../config/constants.js";
 import { getTripBySlipNumber } from "./trip-service.js";
 import { calculateCompleteTripBilling } from "./fare-calculator.js";
-import {
-  DEFAULT_COMPANY_PROFILE,
-  getCompanyProfile,
-  generateUpiPaymentDetails
-} from "./company-service.js";
+import { getCompanyProfile, generateUpiPaymentDetails } from "./company-service.js";
 import {
   collection,
   doc,
@@ -37,7 +33,7 @@ export function generateInvoiceNumber(prefix = "INV") {
 /**
  * 1. Generate Invoice from Completed Duty Slip
  * @param {string} dutySlipNumber - Slip reference to bill
- * @param {Object} invoiceOptions - { isGstInvoice, gstRatePercent, customerGstin, billingAddress, customInvoiceNumber, invoiceDate }
+ * @param {Object} invoiceOptions - { isGstInvoice, gstRatePercent, customerGstin, billingAddress }
  */
 export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {}) {
   try {
@@ -47,34 +43,22 @@ export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {})
     const trip = tripResult.data;
 
     // 2. Fetch Company Profile & Bank info
-    const fetchedCompany = await getCompanyProfile();
-    const company = {
-      ...DEFAULT_COMPANY_PROFILE,
-      ...(fetchedCompany || {}),
-      bankDetails: {
-        ...DEFAULT_COMPANY_PROFILE.bankDetails,
-        ...((fetchedCompany && fetchedCompany.bankDetails) || {})
-      },
-      upiDetails: {
-        ...DEFAULT_COMPANY_PROFILE.upiDetails,
-        ...((fetchedCompany && fetchedCompany.upiDetails) || {})
-      }
-    };
+    const company = await getCompanyProfile();
 
-    // 3. Compute Fare Breakdown (Default Non-GST: 0% GST)
-    const isGstInvoice = Boolean(invoiceOptions.isGstInvoice);
-    const gstRate = isGstInvoice ? (invoiceOptions.gstRatePercent || 0) : 0;
+    // 3. Compute Fare & GST Breakdown (Non-GST default: 0%)
+    const gstRate = invoiceOptions.isGstInvoice ? (invoiceOptions.gstRatePercent || 0) : 0;
     const billingSummary = calculateCompleteTripBilling(trip, gstRate);
 
     // 4. Generate Invoice ID
     const invoiceNumber =
-      invoiceOptions.customInvoiceNumber || generateInvoiceNumber(isGstInvoice ? "TAX" : "INV");
+      invoiceOptions.customInvoiceNumber ||
+      generateInvoiceNumber(invoiceOptions.isGstInvoice ? "TAX" : "INV");
     const docRef = doc(db, INVOICE_COLLECTION, invoiceNumber);
 
     // 5. Generate Dynamic UPI Payment link
     const upiData = generateUpiPaymentDetails(
       company.upiDetails?.upiId || "",
-      company.companyName || DEFAULT_COMPANY_PROFILE.companyName,
+      company.companyName || "AADESH TOURS",
       billingSummary.balanceDue,
       invoiceNumber
     );
@@ -83,7 +67,7 @@ export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {})
       invoiceNumber: invoiceNumber,
       dutySlipNumber: dutySlipNumber,
       invoiceDate: invoiceOptions.invoiceDate || new Date().toISOString().slice(0, 10),
-      isGstInvoice: isGstInvoice,
+      isGstInvoice: Boolean(invoiceOptions.isGstInvoice),
 
       // Customer Billed-To Info
       customerName: trip.customerName,
@@ -116,20 +100,22 @@ export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {})
             ? "PARTIAL"
             : "UNPAID",
 
-      // Complete company & banking snapshot for print
+      // Company & banking snapshot for print
       companySnapshot: {
-        name: company.companyName || DEFAULT_COMPANY_PROFILE.companyName,
-        proprietorName: company.proprietorName || DEFAULT_COMPANY_PROFILE.proprietorName,
-        address: company.address || DEFAULT_COMPANY_PROFILE.address,
-        phone: company.contactNumber || DEFAULT_COMPANY_PROFILE.contactNumber,
-        email: company.email || DEFAULT_COMPANY_PROFILE.email,
-        panNumber: company.panNumber || DEFAULT_COMPANY_PROFILE.panNumber,
-        udyamNumber: company.udyamNumber || DEFAULT_COMPANY_PROFILE.udyamNumber,
-        sanNumber: company.sanNumber || DEFAULT_COMPANY_PROFILE.sanNumber,
+        name: company.companyName || "AADESH TOURS",
+        ownerName: company.ownerName || "Chetan Nath",
+        address:
+          company.officeAddress ||
+          "12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001",
         gstin: company.gstin || "",
-        logoSrc: company.logoSrc || DEFAULT_COMPANY_PROFILE.logoSrc,
+        panNumber: company.panNumber || "BUYPN7082C",
+        udyamNumber: company.udyamNumber || "UDYAM-RJ-33-0043577",
+        sanNumber: company.sanNumber || "8006230025000629",
+        phone: company.contactNumber || "9602842390",
+        email: company.email || "chetan88@gmail.com",
+        logoSrc: company.logoSrc || "./1000072139.jpg",
         bankDetails: company.bankDetails,
-        terms: company.invoiceTerms || DEFAULT_COMPANY_PROFILE.invoiceTerms
+        terms: company.invoiceTerms || []
       },
       upiPayment: upiData,
 
@@ -224,3 +210,4 @@ export async function recordInvoicePayment(invoiceNumber, receivedAmount, paymen
     return { success: false, message: error.message };
   }
 }
+```[cite: 1, 2, 3, 4, 5]
