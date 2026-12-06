@@ -20,9 +20,9 @@ import {
 const INVOICE_COLLECTION = "invoices";
 
 /**
- * Generate Sequential Financial Year Invoice Number (e.g. ATU/26-27/0105)
+ * Generate Sequential Financial Year Invoice Number (e.g. INV/26-27/0105)
  */
-export function generateInvoiceNumber(prefix = "ATU") {
+export function generateInvoiceNumber(prefix = "INV") {
   const now = new Date();
   const year = now.getFullYear().toString().slice(-2);
   const nextYear = (now.getFullYear() + 1).toString().slice(-2);
@@ -45,18 +45,20 @@ export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {})
     // 2. Fetch Company Profile & Bank info
     const company = await getCompanyProfile();
 
-    // 3. Compute Fare & GST Breakdown
-    const gstRate = invoiceOptions.isGstInvoice ? (invoiceOptions.gstRatePercent || 5) : 0;
+    // 3. Compute Fare & GST Breakdown (Non-GST default: 0%)
+    const gstRate = invoiceOptions.isGstInvoice ? (invoiceOptions.gstRatePercent || 0) : 0;
     const billingSummary = calculateCompleteTripBilling(trip, gstRate);
 
     // 4. Generate Invoice ID
-    const invoiceNumber = invoiceOptions.customInvoiceNumber || generateInvoiceNumber(invoiceOptions.isGstInvoice ? "TAX" : "INV");
+    const invoiceNumber =
+      invoiceOptions.customInvoiceNumber ||
+      generateInvoiceNumber(invoiceOptions.isGstInvoice ? "TAX" : "INV");
     const docRef = doc(db, INVOICE_COLLECTION, invoiceNumber);
 
     // 5. Generate Dynamic UPI Payment link
     const upiData = generateUpiPaymentDetails(
       company.upiDetails?.upiId || "",
-      company.companyName,
+      company.companyName || "AADESH TOURS UDAIPUR",
       billingSummary.balanceDue,
       invoiceNumber
     );
@@ -66,13 +68,16 @@ export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {})
       dutySlipNumber: dutySlipNumber,
       invoiceDate: invoiceOptions.invoiceDate || new Date().toISOString().slice(0, 10),
       isGstInvoice: Boolean(invoiceOptions.isGstInvoice),
-      
+
       // Customer Billed-To Info
       customerName: trip.customerName,
       customerPhone: trip.customerPhone,
       customerGstin: (invoiceOptions.customerGstin || "").trim().toUpperCase(),
-      billingAddress: invoiceOptions.billingAddress || trip.dropLocation || "Udaipur",
-      
+      billingAddress:
+        invoiceOptions.billingAddress ||
+        trip.dropLocation ||
+        "12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001",
+
       // Trip Itinerary Snapshot
       vehicleNumber: trip.vehicleId,
       driverName: trip.driverName || "Assigned Driver",
@@ -81,25 +86,38 @@ export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {})
       dropLocation: trip.dropLocation,
       startDate: trip.startDate,
       endDate: trip.endDate,
-      
+
       // Commercials & Math
       billingBreakdown: billingSummary,
       totalAmount: billingSummary.grandTotal,
       advancePaid: billingSummary.advancePaid,
       balanceDue: billingSummary.balanceDue,
-      
-      paymentStatus: billingSummary.balanceDue <= 0 ? "PAID" : (billingSummary.advancePaid > 0 ? "PARTIAL" : "UNPAID"),
-      
-      // Banking snapshot for print
+
+      paymentStatus:
+        billingSummary.balanceDue <= 0
+          ? "PAID"
+          : billingSummary.advancePaid > 0
+            ? "PARTIAL"
+            : "UNPAID",
+
+      // Company & banking snapshot for print
       companySnapshot: {
-        name: company.companyName,
-        gstin: company.gstin,
-        phone: company.contactNumber,
+        name: company.companyName || "AADESH TOURS UDAIPUR",
+        ownerName: company.ownerName || "Chetan Nath",
+        address:
+          company.officeAddress ||
+          "12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001",
+        gstin: company.gstin || "",
+        panNumber: company.panNumber || "BUYPN7082C",
+        udyamNumber: company.udyamNumber || "UDYAM-RJ-33-0043577",
+        phone: company.contactNumber || "9602842390",
+        email: company.email || "chetan88@gmail.com",
+        logoSrc: company.logoSrc || "./1000072139.jpg",
         bankDetails: company.bankDetails,
         terms: company.invoiceTerms || []
       },
       upiPayment: upiData,
-      
+
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
