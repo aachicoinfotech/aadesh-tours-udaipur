@@ -58,10 +58,6 @@ window.SettingsView = {
                             <input type="text" id="comp-udyam" class="form-input bg-slate-950 text-white border-slate-700 font-mono uppercase" value="UDYAM-RJ-33-0043577">
                         </div>
                         <div>
-                            <label class="form-label text-slate-300">Sanstha Aadhaar Number (SAN)</label>
-                            <input type="text" id="comp-san" class="form-input bg-slate-950 text-white border-slate-700 font-mono" value="8006230025000629">
-                        </div>
-                        <div>
                             <label class="form-label text-slate-300">Bank Account Name</label>
                             <input type="text" id="bank-holder" class="form-input bg-slate-950 text-white border-slate-700" value="Chetan Nath">
                         </div>
@@ -195,7 +191,6 @@ window.SettingsView = {
                 address: '12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001',
                 pan: 'BUYPN7082C',
                 udyam: 'UDYAM-RJ-33-0043577',
-                san: '8006230025000629',
                 holder: 'Chetan Nath',
                 acc: '310102010460967',
                 ifsc: 'UBIN0576018',
@@ -212,7 +207,6 @@ window.SettingsView = {
         if (comp.address) document.getElementById('comp-address').value = comp.address;
         if (comp.pan) document.getElementById('comp-pan').value = comp.pan;
         if (comp.udyam) document.getElementById('comp-udyam').value = comp.udyam;
-        if (comp.san) document.getElementById('comp-san').value = comp.san;
         if (comp.holder) document.getElementById('bank-holder').value = comp.holder;
         if (comp.acc) document.getElementById('bank-acc').value = comp.acc;
         if (comp.ifsc) document.getElementById('bank-ifsc').value = comp.ifsc;
@@ -248,7 +242,6 @@ window.SettingsView = {
         comp.address = document.getElementById('comp-address').value.trim();
         comp.pan = document.getElementById('comp-pan').value.trim().toUpperCase();
         comp.udyam = document.getElementById('comp-udyam').value.trim().toUpperCase();
-        comp.san = document.getElementById('comp-san').value.trim();
         comp.holder = document.getElementById('bank-holder').value.trim();
         comp.acc = document.getElementById('bank-acc').value.trim();
         comp.ifsc = document.getElementById('bank-ifsc').value.trim();
@@ -394,4 +387,93 @@ window.SettingsView = {
             <tr>
                 <td class="font-bold text-slate-200">${d.name}</td>
                 <td class="font-mono">${d.mobile}</td>
-                <td class="font-mono text
+                <td class="font-mono text-slate-400">${d.license || 'N/A'}</td>
+                <td class="font-mono text-amber-400">₹${d.advance || 0}</td>
+                <td class="text-right space-x-1">
+                    <button type="button" onclick="SettingsView.openDriverModal('${d.id}')" class="btn btn-secondary px-2 py-1 text-[10px] text-sky-400">Edit</button>
+                    <button type="button" onclick="SettingsView.deleteDriver('${d.id}')" class="btn btn-secondary px-2 py-1 text-[10px] text-rose-400">Delete</button>
+                </td>
+            </tr>
+        `).join('') || '<tr><td colspan="5" class="text-center text-slate-500 py-4">Koi driver darj nahi hai.</td></tr>';
+    },
+
+    openDriverModal: function(id = null) {
+        const modal = document.getElementById('modal-container');
+        const content = document.getElementById('modal-content');
+        if (!modal || !content) return;
+
+        let driver = { name: '', mobile: '', license: '', advance: 0 };
+        if (id) {
+            const drivers = JSON.parse(localStorage.getItem('aadesh_drivers') || '[]');
+            const found = drivers.find(d => d.id === id);
+            if (found) driver = found;
+        }
+
+        content.innerHTML = `
+            <div class="p-5 space-y-4 bg-slate-900 text-slate-100 rounded-xl">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                    <h3 class="text-sm font-bold text-amber-400">${id ? '✏️ Driver Update' : '👤 Naya Driver'}</h3>
+                    <button type="button" onclick="document.getElementById('modal-container').classList.add('hidden')" class="text-slate-400">&times;</button>
+                </div>
+                <form onsubmit="SettingsView.saveDriver(event, '${id || ''}')" class="space-y-3 text-xs">
+                    <div>
+                        <label class="form-label text-slate-300">Driver Name *</label>
+                        <input type="text" id="drv-name" required value="${driver.name}" class="form-input bg-slate-950 text-white border-slate-700" placeholder="Full Name">
+                    </div>
+                    <div>
+                        <label class="form-label text-slate-300">Mobile Number *</label>
+                        <input type="text" id="drv-mob" required value="${driver.mobile}" class="form-input bg-slate-950 text-white border-slate-700 font-mono" placeholder="9876543210">
+                    </div>
+                    <div>
+                        <label class="form-label text-slate-300">License Number</label>
+                        <input type="text" id="drv-lic" value="${driver.license}" class="form-input bg-slate-950 text-white border-slate-700 font-mono" placeholder="RJ27XXXXXXXX">
+                    </div>
+                    <div>
+                        <label class="form-label text-slate-300">Advance / Opening Balance (₹)</label>
+                        <input type="number" id="drv-adv" value="${driver.advance}" class="form-input bg-slate-950 text-amber-400 border-slate-700 font-mono">
+                    </div>
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+                        <button type="button" onclick="document.getElementById('modal-container').classList.add('hidden')" class="btn btn-secondary px-3 py-1.5">Radd</button>
+                        <button type="submit" class="btn btn-primary px-4 py-1.5 font-bold">${id ? 'Update' : 'Save'}</button>
+                    </div>
+                </form>
+            </div>
+        `;
+        modal.classList.remove('hidden');
+    },
+
+    saveDriver: function(event, id) {
+        event.preventDefault();
+        const name = document.getElementById('drv-name').value.trim();
+        const mobile = document.getElementById('drv-mob').value.trim();
+        const license = document.getElementById('drv-lic').value.trim() || 'N/A';
+        const advance = parseFloat(document.getElementById('drv-adv').value) || 0;
+
+        let drivers = JSON.parse(localStorage.getItem('aadesh_drivers') || '[]');
+        if (id) {
+            drivers = drivers.map(d => d.id === id ? { ...d, name, mobile, license, advance } : d);
+        } else {
+            drivers.push({ id: 'D-' + Date.now(), name, mobile, license, advance });
+        }
+        localStorage.setItem('aadesh_drivers', JSON.stringify(drivers));
+        document.getElementById('modal-container').classList.add('hidden');
+        this.loadDriversData();
+    },
+
+    deleteDriver: function(id) {
+        if (!confirm('Kya aap is driver ko delete karna chahte hain?')) return;
+        let drivers = JSON.parse(localStorage.getItem('aadesh_drivers') || '[]');
+        drivers = drivers.filter(d => d.id !== id);
+        localStorage.setItem('aadesh_drivers', JSON.stringify(drivers));
+        this.loadDriversData();
+    },
+
+    loadVendorsData: function() {
+        const tbody = document.getElementById('settings-vendors-body');
+        if (!tbody) return;
+        const vendors = JSON.parse(localStorage.getItem('aadesh_vendors') || '[]');
+
+        tbody.innerHTML = vendors.map(v => `
+            <tr>
+                <td class="font-bold text-slate-200">${v.name}</td>
+                <td class="font-mono">${v.mobile}
