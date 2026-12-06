@@ -48,8 +48,9 @@
   <div id="pin-screen" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-4">
     <div class="w-full max-w-xs space-y-6 text-center">
       <div class="space-y-1">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-3xl">🚕</div>
+        <img src="./1000072139.jpg" alt="Aadesh Tours Udaipur Logo" class="h-16 w-auto mx-auto rounded-2xl bg-white p-1.5 object-contain">
         <h1 class="text-xl font-black text-white tracking-wider pt-2">AADESH TOURS</h1>
+        <p class="text-[11px] text-slate-400">12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001</p>
         <p class="text-xs text-amber-400 font-semibold tracking-widest uppercase">Fleet & Accounting Vault</p>
       </div>
       <div class="flex justify-center gap-3 py-2">
@@ -81,10 +82,10 @@
   <div id="main-app" class="hidden">
     <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-2.5 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-base">🚕</div>
+        <img src="./1000072139.jpg" alt="Aadesh Tours Udaipur Logo" class="h-8 w-auto rounded-lg bg-white p-0.5 object-contain">
         <div>
           <h1 class="text-sm font-black text-white tracking-wide">AADESH TOURS</h1>
-          <span class="text-[10px] text-amber-400 font-mono block">UDAIPUR FLEET OS</span>
+          <span class="text-[10px] text-amber-400 font-mono block">12 NB, Sector 8, Jadav Narsi, Opp. Srinath Travels, Udaipur (Raj) 313001</span>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -101,7 +102,7 @@
       <div id="main-content" class="space-y-4"></div>
     </main>
 
-    <!-- Expanded Bottom Nav (7 Tabs) -->
+    <!-- Expanded Bottom Nav (8 Tabs) -->
     <nav class="fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 px-1 py-1.5 flex items-center justify-around">
       <button id="nav-dashboard" class="nav-item flex flex-col items-center justify-center py-1 px-1 text-amber-400" onclick="App.navigateTo('dashboard')">
         <span class="text-sm">📊</span><span class="text-[9px] font-bold mt-0.5">Dashboard</span>
@@ -196,6 +197,8 @@
   </script>
 
   <!-- Complete Service Scripts -->
+  <script type="module" src="./js/services/company-service.js"></script>
+  <script type="module" src="./js/services/invoice-service.js"></script>
   <script src="./js/services/daybook-service.js"></script>
   <script src="./js/services/reports-service.js"></script>
   <script src="./js/services/expense-service.js"></script>
