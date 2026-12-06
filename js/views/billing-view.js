@@ -67,10 +67,10 @@ window.BillingView = {
         if (!modal || !content) return;
 
         const trips = JSON.parse(localStorage.getItem('aadesh_trips') || '[]');
-        let inv = { 
-            clientName: '', vehicle: '', 
+        let inv = {
+            clientName: '', vehicle: '',
             particulars: [{ route: '', rate: 0, km: 0, amount: 0 }],
-            toll: 0, nightCh: 0, gst: 0, grandTotal: 0 
+            toll: 0, nightCh: 0, gst: 0, grandTotal: 0
         };
 
         if (id) {
@@ -211,7 +211,7 @@ window.BillingView = {
                     BillingView.addRow(r.assignment || 'Duty Slip Route', 12, rowKm, rowAmt);
                 });
             } else {
-                BillingView.addRow(t.category || 'Trip Fare', 12, t.totalKm || 0, t.totalKm * 12);
+                BillingView.addRow(t.category || 'Trip Fare', 12, t.totalKm || 0, (t.totalKm || 0) * 12);
             }
         }
         BillingView.calcTotal();
@@ -342,7 +342,7 @@ window.BillingView = {
                             </tr>
                             <tr class="border-b border-red-300">
                                 <td colspan="3" class="p-1.5 border-r border-red-300 text-right font-bold">TOTAL</td>
-                                <td class="p-1.5 text-right font-mono font-bold">₹${(inv.particulars.reduce((s,p)=>s+p.amount,0) + inv.toll + inv.nightCh)}</td>
+                                <td class="p-1.5 text-right font-mono font-bold">₹${((inv.particulars || []).reduce((s, p) => s + (parseFloat(p.amount) || 0), 0) + (parseFloat(inv.toll) || 0) + (parseFloat(inv.nightCh) || 0))}</td>
                             </tr>
                             <tr class="border-b-2 border-red-700">
                                 <td colspan="3" class="p-1.5 border-r border-red-700 text-right font-bold">GST</td>
@@ -393,4 +393,3 @@ window.BillingView = {
         this.loadInvoicesData();
     }
 };
-```[cite: 1, 2, 3, 6, 8]
