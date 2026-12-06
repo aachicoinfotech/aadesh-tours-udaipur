@@ -1,11 +1,15 @@
 // js/services/invoice-service.js
-// Aadesh Tours Udaipur - GST & Non-GST Invoicing System (Phase 10)
+// Aadesh Tours Udaipur - Non-GST & Optional GST Invoicing System
 
 import { db } from "../config/firebase-config.js";
 import { COLLECTIONS } from "../config/constants.js";
 import { getTripBySlipNumber } from "./trip-service.js";
 import { calculateCompleteTripBilling } from "./fare-calculator.js";
-import { getCompanyProfile, generateUpiPaymentDetails } from "./company-service.js";
+import {
+  DEFAULT_COMPANY_PROFILE,
+  getCompanyProfile,
+  generateUpiPaymentDetails
+} from "./company-service.js";
 import {
   collection,
   doc,
@@ -20,9 +24,9 @@ import {
 const INVOICE_COLLECTION = "invoices";
 
 /**
- * Generate Sequential Financial Year Invoice Number (e.g. ATU/26-27/0105)
+ * Generate Sequential Financial Year Invoice Number (e.g. INV/26-27/0105)
  */
-export function generateInvoiceNumber(prefix = "ATU") {
+export function generateInvoiceNumber(prefix = "INV") {
   const now = new Date();
   const year = now.getFullYear().toString().slice(-2);
   const nextYear = (now.getFullYear() + 1).toString().slice(-2);
@@ -33,7 +37,7 @@ export function generateInvoiceNumber(prefix = "ATU") {
 /**
  * 1. Generate Invoice from Completed Duty Slip
  * @param {string} dutySlipNumber - Slip reference to bill
- * @param {Object} invoiceOptions - { isGstInvoice, gstRatePercent, customerGstin, billingAddress }
+ * @param {Object} invoiceOptions - { isGstInvoice, gstRatePercent, customerGstin, billingAddress, customInvoiceNumber, invoiceDate }
  */
 export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {}) {
   try {
@@ -43,20 +47,34 @@ export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {})
     const trip = tripResult.data;
 
     // 2. Fetch Company Profile & Bank info
-    const company = await getCompanyProfile();
+    const fetchedCompany = await getCompanyProfile();
+    const company = {
+      ...DEFAULT_COMPANY_PROFILE,
+      ...(fetchedCompany || {}),
+      bankDetails: {
+        ...DEFAULT_COMPANY_PROFILE.bankDetails,
+        ...((fetchedCompany && fetchedCompany.bankDetails) || {})
+      },
+      upiDetails: {
+        ...DEFAULT_COMPANY_PROFILE.upiDetails,
+        ...((fetchedCompany && fetchedCompany.upiDetails) || {})
+      }
+    };
 
-    // 3. Compute Fare & GST Breakdown
-    const gstRate = invoiceOptions.isGstInvoice ? (invoiceOptions.gstRatePercent || 5) : 0;
+    // 3. Compute Fare Breakdown (Default Non-GST: 0% GST)
+    const isGstInvoice = Boolean(invoiceOptions.isGstInvoice);
+    const gstRate = isGstInvoice ? (invoiceOptions.gstRatePercent || 0) : 0;
     const billingSummary = calculateCompleteTripBilling(trip, gstRate);
 
     // 4. Generate Invoice ID
-    const invoiceNumber = invoiceOptions.customInvoiceNumber || generateInvoiceNumber(invoiceOptions.isGstInvoice ? "TAX" : "INV");
+    const invoiceNumber =
+      invoiceOptions.customInvoiceNumber || generateInvoiceNumber(isGstInvoice ? "TAX" : "INV");
     const docRef = doc(db, INVOICE_COLLECTION, invoiceNumber);
 
     // 5. Generate Dynamic UPI Payment link
     const upiData = generateUpiPaymentDetails(
       company.upiDetails?.upiId || "",
-      company.companyName,
+      company.companyName || DEFAULT_COMPANY_PROFILE.companyName,
       billingSummary.balanceDue,
       invoiceNumber
     );
@@ -65,14 +83,17 @@ export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {})
       invoiceNumber: invoiceNumber,
       dutySlipNumber: dutySlipNumber,
       invoiceDate: invoiceOptions.invoiceDate || new Date().toISOString().slice(0, 10),
-      isGstInvoice: Boolean(invoiceOptions.isGstInvoice),
-      
+      isGstInvoice: isGstInvoice,
+
       // Customer Billed-To Info
       customerName: trip.customerName,
       customerPhone: trip.customerPhone,
       customerGstin: (invoiceOptions.customerGstin || "").trim().toUpperCase(),
-      billingAddress: invoiceOptions.billingAddress || trip.dropLocation || "Udaipur",
-      
+      billingAddress:
+        invoiceOptions.billingAddress ||
+        trip.dropLocation ||
+        "12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001",
+
       // Trip Itinerary Snapshot
       vehicleNumber: trip.vehicleId,
       driverName: trip.driverName || "Assigned Driver",
@@ -81,25 +102,37 @@ export async function createInvoiceFromTrip(dutySlipNumber, invoiceOptions = {})
       dropLocation: trip.dropLocation,
       startDate: trip.startDate,
       endDate: trip.endDate,
-      
+
       // Commercials & Math
       billingBreakdown: billingSummary,
       totalAmount: billingSummary.grandTotal,
       advancePaid: billingSummary.advancePaid,
       balanceDue: billingSummary.balanceDue,
-      
-      paymentStatus: billingSummary.balanceDue <= 0 ? "PAID" : (billingSummary.advancePaid > 0 ? "PARTIAL" : "UNPAID"),
-      
-      // Banking snapshot for print
+
+      paymentStatus:
+        billingSummary.balanceDue <= 0
+          ? "PAID"
+          : billingSummary.advancePaid > 0
+            ? "PARTIAL"
+            : "UNPAID",
+
+      // Complete company & banking snapshot for print
       companySnapshot: {
-        name: company.companyName,
-        gstin: company.gstin,
-        phone: company.contactNumber,
+        name: company.companyName || DEFAULT_COMPANY_PROFILE.companyName,
+        proprietorName: company.proprietorName || DEFAULT_COMPANY_PROFILE.proprietorName,
+        address: company.address || DEFAULT_COMPANY_PROFILE.address,
+        phone: company.contactNumber || DEFAULT_COMPANY_PROFILE.contactNumber,
+        email: company.email || DEFAULT_COMPANY_PROFILE.email,
+        panNumber: company.panNumber || DEFAULT_COMPANY_PROFILE.panNumber,
+        udyamNumber: company.udyamNumber || DEFAULT_COMPANY_PROFILE.udyamNumber,
+        sanNumber: company.sanNumber || DEFAULT_COMPANY_PROFILE.sanNumber,
+        gstin: company.gstin || "",
+        logoSrc: company.logoSrc || DEFAULT_COMPANY_PROFILE.logoSrc,
         bankDetails: company.bankDetails,
-        terms: company.invoiceTerms || []
+        terms: company.invoiceTerms || DEFAULT_COMPANY_PROFILE.invoiceTerms
       },
       upiPayment: upiData,
-      
+
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
