@@ -1,4 +1,4 @@
-// js/views/billing-view.js - Non-GST Invoice with Complete Trip & Duty Slip Auto-Fill
+// js/views/billing-view.js - Professional Tax Invoice with Complete Trip & Duty Slip Auto-Fill
 window.BillingView = {
     render: function(containerId) {
         const container = document.getElementById(containerId);
@@ -8,8 +8,8 @@ window.BillingView = {
             <div class="space-y-4 max-w-6xl mx-auto pb-12">
                 <div class="vault-card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-base font-bold text-amber-400">💰 Billing & Invoice Management</h2>
-                        <p class="text-xs text-slate-400">Aadesh Tours Udaipur - Non-GST Bill Generator matching Physical Format</p>
+                        <h2 class="text-base font-bold text-amber-400">💰 Billing & Tax Invoice Management</h2>
+                        <p class="text-xs text-slate-400">Aadesh Tours Udaipur - Professional Bill Generator matching Physical Format</p>
                     </div>
                     <button type="button" onclick="BillingView.openInvoiceModal()" class="btn btn-primary px-3 py-2 text-xs">
                         ➕ Naya Bill Banayein
@@ -67,10 +67,10 @@ window.BillingView = {
         if (!modal || !content) return;
 
         const trips = JSON.parse(localStorage.getItem('aadesh_trips') || '[]');
-        let inv = {
-            clientName: '', vehicle: '',
+        let inv = { 
+            clientName: '', vehicle: '', 
             particulars: [{ route: '', rate: 0, km: 0, amount: 0 }],
-            toll: 0, nightCh: 0, gst: 0, grandTotal: 0
+            toll: 0, nightCh: 0, gst: 0, grandTotal: 0 
         };
 
         if (id) {
@@ -211,7 +211,7 @@ window.BillingView = {
                     BillingView.addRow(r.assignment || 'Duty Slip Route', 12, rowKm, rowAmt);
                 });
             } else {
-                BillingView.addRow(t.category || 'Trip Fare', 12, t.totalKm || 0, (t.totalKm || 0) * 12);
+                BillingView.addRow(t.category || 'Trip Fare', 12, t.totalKm || 0, t.totalKm * 12);
             }
         }
         BillingView.calcTotal();
@@ -267,23 +267,18 @@ window.BillingView = {
 
         const comp = JSON.parse(localStorage.getItem('aadesh_company_profile') || '{}');
         const compName = comp.name || 'AADESH TOURS';
-        const proprietorName = comp.proprietor || 'Chetan Nath';
-        const compAddress = comp.address || '12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001';
-        const compPhones = comp.phones || '9602842390';
-        const compEmail = comp.email || 'chetan88@gmail.com';
-        const panNo = comp.pan || 'BUYPN7082C';
-        const udyamNo = comp.udyam || 'UDYAM-RJ-33-0043577';
-        const sanNo = comp.san || '8006230025000629';
-        const bankHolder = comp.holder || 'Chetan Nath';
+        const compAddress = comp.address || 'Sec. 14, Balicha, Udaipur, (Raj.) 313001';
+        const compPhones = comp.phones || '9602842390, 7043195007';
+        const bankHolder = comp.holder || 'Chetan Nath Sisodiya';
         const bankName = comp.bankName || 'Union Bank of India';
         const bankIfsc = comp.ifsc || 'UBIN0576018';
         const bankAcc = comp.acc || '310102010460967';
-        const logo = comp.logo || '1000072139.jpg';
+        const logo = comp.logo || '';
 
         content.innerHTML = `
             <div class="p-6 space-y-4 bg-white text-slate-900 rounded-xl font-sans border-4 border-red-700">
                 <div class="flex justify-between items-center border-b-2 border-red-700 pb-2 print:hidden">
-                    <h3 class="text-sm font-bold text-red-700">📄 INVOICE</h3>
+                    <h3 class="text-sm font-bold text-red-700">📄 Tax Invoice</h3>
                     <div class="flex gap-2">
                         <button type="button" onclick="window.print()" class="btn btn-primary px-3 py-1 text-xs bg-red-700 text-white">🖨️ Print Bill</button>
                         <button type="button" onclick="document.getElementById('modal-container').classList.add('hidden')" class="text-slate-900 font-bold text-lg">&times;</button>
@@ -296,9 +291,8 @@ window.BillingView = {
                     <h1 class="text-2xl font-black tracking-wider text-red-700">${compName}</h1>
                     <p class="text-base font-black tracking-widest text-red-700">— UDAIPUR —</p>
                     <p class="text-[11px] font-bold text-slate-800">${compAddress}</p>
-                    <p class="text-[11px] font-bold text-slate-800">Mob. ${compPhones} | ${compEmail} | Prop.: ${proprietorName}</p>
-                    <p class="text-[10px] font-bold text-slate-800">PAN: ${panNo} | Udyam: ${udyamNo} | SAN: ${sanNo}</p>
-                    <p class="text-[10px] font-bold text-red-600 bg-red-50 py-0.5 mt-1 border border-red-200">All Type Of Taxi Tourist Cars (a.c. And Non A.c.) 24 Hours Available • Non-GST Invoice</p>
+                    <p class="text-[11px] font-bold text-slate-800">Mob. ${compPhones} | chetannathsisodiya500@gmail.com</p>
+                    <p class="text-[10px] font-bold text-red-600 bg-red-50 py-0.5 mt-1 border border-red-200">All Type Of Taxi Tourist Cars (a.c. And Non A.c.) 24 Hours Available</p>
                 </div>
 
                 <div class="border-2 border-red-700 text-xs p-2 grid grid-cols-12 gap-2">
@@ -342,7 +336,7 @@ window.BillingView = {
                             </tr>
                             <tr class="border-b border-red-300">
                                 <td colspan="3" class="p-1.5 border-r border-red-300 text-right font-bold">TOTAL</td>
-                                <td class="p-1.5 text-right font-mono font-bold">₹${((inv.particulars || []).reduce((s, p) => s + (parseFloat(p.amount) || 0), 0) + (parseFloat(inv.toll) || 0) + (parseFloat(inv.nightCh) || 0))}</td>
+                                <td class="p-1.5 text-right font-mono font-bold">₹${(inv.particulars.reduce((s,p)=>s+p.amount,0) + inv.toll + inv.nightCh)}</td>
                             </tr>
                             <tr class="border-b-2 border-red-700">
                                 <td colspan="3" class="p-1.5 border-r border-red-700 text-right font-bold">GST</td>
@@ -376,7 +370,7 @@ window.BillingView = {
                 <div class="flex justify-between items-end pt-4 text-xs font-bold">
                     <div class="border-t border-slate-900 pt-1 px-4 text-center">Customer's Sig.</div>
                     <div class="text-center space-y-2">
-                        <div class="text-sm font-script text-red-700">${proprietorName}</div>
+                        <div class="text-sm font-script text-red-700">Chetan</div>
                         <div class="border-t border-slate-900 pt-1 px-4 text-center">For ${compName}</div>
                     </div>
                 </div>

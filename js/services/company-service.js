@@ -3,44 +3,40 @@
 
 import { db } from "../config/firebase-config.js";
 import { COLLECTIONS } from "../config/constants.js";
-import {
-  doc,
-  getDoc,
-  setDoc
+import { 
+  doc, 
+  getDoc, 
+  setDoc 
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 // 1. Default Company Profile Fallback (Offline / First Time Use)
 export const DEFAULT_COMPANY_PROFILE = {
-  companyName: "AADESH TOURS",
+  companyName: "Aadesh Tours Udaipur",
   tagline: "Premium Car Rental & Tour Operator",
-  ownerName: "Chetan Nath",
-  contactNumber: "9602842390",
+  ownerName: "Himmat Puri",
+  contactNumber: "+91 98765 43210",
   altContactNumber: "",
-  email: "chetan88@gmail.com",
-  officeAddress: "12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001",
+  email: "aadeshtoursudaipur@gmail.com",
+  officeAddress: "Udaipur, Rajasthan, India - 313001",
   gstin: "",
-  panNumber: "BUYPN7082C",
-  udyamNumber: "UDYAM-RJ-33-0043577",
-  sanNumber: "8006230025000629",
+  panNumber: "",
   bankDetails: {
-    bankName: "Union Bank of India",
-    accountHolderName: "Chetan Nath",
-    accountNumber: "310102010460967",
-    ifscCode: "UBIN0576018",
+    bankName: "State Bank of India",
+    accountHolderName: "Aadesh Tours",
+    accountNumber: "",
+    ifscCode: "",
     branch: "Udaipur Branch"
   },
   upiDetails: {
     upiId: "", // e.g. mobile@upi ya business@icici
-    payeeName: "AADESH TOURS"
+    payeeName: "Aadesh Tours Udaipur"
   },
   invoiceTerms: [
-    "Non-GST Invoice (No GST charged).",
     "Toll tax, parking charges, and border permits are payable as per actual receipts.",
     "Driver allowance is applicable for outstation duties and night drives after 10:00 PM.",
     "Garage-to-garage kilometers and time will be computed for final billing calculation.",
     "Subject to Udaipur (Rajasthan) jurisdiction only."
   ],
-  logoSrc: "./1000072139.jpg",
   logoBase64: "", // Compressed base64 string
   updatedAt: new Date().toISOString()
 };
@@ -56,18 +52,7 @@ export async function getCompanyProfile() {
     const docSnap = await getDoc(docRef);
 
     if (docSnap.exists()) {
-      return {
-        ...DEFAULT_COMPANY_PROFILE,
-        ...docSnap.data(),
-        bankDetails: {
-          ...DEFAULT_COMPANY_PROFILE.bankDetails,
-          ...(docSnap.data().bankDetails || {})
-        },
-        upiDetails: {
-          ...DEFAULT_COMPANY_PROFILE.upiDetails,
-          ...(docSnap.data().upiDetails || {})
-        }
-      };
+      return { ...DEFAULT_COMPANY_PROFILE, ...docSnap.data() };
     } else {
       // First-time setup: Save default profile to database
       await setDoc(docRef, DEFAULT_COMPANY_PROFILE);
@@ -109,7 +94,7 @@ export async function saveCompanyProfile(updatedProfile) {
 export function generateUpiPaymentDetails(upiId, payeeName, amount = 0, invoiceNumber = "") {
   if (!upiId) return { upiUrl: "", qrUrl: "" };
 
-  const cleanName = encodeURIComponent(payeeName || "AADESH TOURS");
+  const cleanName = encodeURIComponent(payeeName || "Aadesh Tours");
   const note = encodeURIComponent(`Bill ${invoiceNumber}`);
   const formattedAmount = Number(amount) > 0 ? Number(amount).toFixed(2) : "";
 
@@ -119,9 +104,8 @@ export function generateUpiPaymentDetails(upiId, payeeName, amount = 0, invoiceN
     upiUrl += `&am=${formattedAmount}`;
   }
 
-  // QR generator (No backend required)
+  // Google Chart API / QR generator (No backend required)
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
 
   return { upiUrl, qrUrl };
 }
-```[cite: 1, 2, 3, 6, 8]
