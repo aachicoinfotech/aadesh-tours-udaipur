@@ -1,111 +1,151 @@
 // js/services/company-service.js
-// Aadesh Tours Udaipur - Company Profile & Branding Vault (Phase 3)
+// Aadesh Tours Udaipur - Company Profile & Bank / Payment Config
 
 import { db } from "../config/firebase-config.js";
-import { COLLECTIONS } from "../config/constants.js";
-import { 
-  doc, 
-  getDoc, 
-  setDoc 
-} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+import { doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-// 1. Default Company Profile Fallback (Offline / First Time Use)
+const COMPANY_DOC_REF = doc(db, "settings", "company_profile");
+export const LOCAL_COMPANY_STORAGE_KEY = "aadesh_company_profile";
+
 export const DEFAULT_COMPANY_PROFILE = {
-  companyName: "Aadesh Tours Udaipur",
-  tagline: "Premium Car Rental & Tour Operator",
-  ownerName: "Himmat Puri",
-  contactNumber: "+91 98765 43210",
-  altContactNumber: "",
-  email: "aadeshtoursudaipur@gmail.com",
-  officeAddress: "Udaipur, Rajasthan, India - 313001",
+  companyName: "AADESH TOURS",
+  proprietorName: "Chetan Nath",
+  tagline: "Safe & Reliable Tour & Travel Services",
+  address: "12 NB, Sector 8, Jadav Narsi, Opposite Srinath Travels Udaipur (Raj) 313001",
+  contactNumber: "9602842390",
+  email: "chetan88@gmail.com",
+  panNumber: "BUYPN7082C",
+  udyamNumber: "UDYAM-RJ-33-0043577",
+  sanNumber: "8006230025000629",
   gstin: "",
-  panNumber: "",
+  logoSrc: "1000072139.jpg",
   bankDetails: {
-    bankName: "State Bank of India",
-    accountHolderName: "Aadesh Tours",
-    accountNumber: "",
-    ifscCode: "",
-    branch: "Udaipur Branch"
+    bankName: "Union Bank of India",
+    accountNumber: "310102010460967",
+    ifscCode: "UBIN0576018",
+    accountHolderName: "AADESH TOURS"
   },
   upiDetails: {
-    upiId: "", // e.g. mobile@upi ya business@icici
-    payeeName: "Aadesh Tours Udaipur"
+    upiId: ""
   },
   invoiceTerms: [
-    "Toll tax, parking charges, and border permits are payable as per actual receipts.",
-    "Driver allowance is applicable for outstation duties and night drives after 10:00 PM.",
-    "Garage-to-garage kilometers and time will be computed for final billing calculation.",
-    "Subject to Udaipur (Rajasthan) jurisdiction only."
-  ],
-  logoBase64: "", // Compressed base64 string
-  updatedAt: new Date().toISOString()
+    "Non-GST Invoice (No GST charged).",
+    "Subject to Udaipur Jurisdiction only.",
+    "Payment should be made against invoice within due date."
+  ]
 };
 
-const PROFILE_DOC_ID = "primary_profile";
-
-/**
- * 2. Get Company Profile from Firestore (with automatic fallback)
- */
-export async function getCompanyProfile() {
+function readLocalCompanyProfile() {
   try {
-    const docRef = doc(db, COLLECTIONS.COMPANY, PROFILE_DOC_ID);
-    const docSnap = await getDoc(docRef);
+    const raw = localStorage.getItem(LOCAL_COMPANY_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return {
+      ...DEFAULT_COMPANY_PROFILE,
+      ...parsed,
+      bankDetails: {
+        ...DEFAULT_COMPANY_PROFILE.bankDetails,
+        ...(parsed.bankDetails || {})
+      },
+      upiDetails: {
+        ...DEFAULT_COMPANY_PROFILE.upiDetails,
+        ...(parsed.upiDetails || {})
+      }
+    };
+  } catch (err) {
+    console.warn("Failed reading local company profile:", err);
+    return null;
+  }
+}
 
-    if (docSnap.exists()) {
-      return { ...DEFAULT_COMPANY_PROFILE, ...docSnap.data() };
-    } else {
-      // First-time setup: Save default profile to database
-      await setDoc(docRef, DEFAULT_COMPANY_PROFILE);
-      return DEFAULT_COMPANY_PROFILE;
+export async function getCompanyProfile() {
+  const localProfile = readLocalCompanyProfile();
+
+  try {
+    const snap = await getDoc(COMPANY_DOC_REF);
+    if (snap.exists()) {
+      const remote = snap.data();
+      return {
+        ...DEFAULT_COMPANY_PROFILE,
+        ...(localProfile || {}),
+        ...remote,
+        bankDetails: {
+          ...DEFAULT_COMPANY_PROFILE.bankDetails,
+          ...(localProfile?.bankDetails || {}),
+          ...(remote.bankDetails || {})
+        },
+        upiDetails: {
+          ...DEFAULT_COMPANY_PROFILE.upiDetails,
+          ...(localProfile?.upiDetails || {}),
+          ...(remote.upiDetails || {})
+        }
+      };
     }
   } catch (error) {
-    console.warn("Unable to fetch company profile from Firestore, using offline fallback:", error);
-    return DEFAULT_COMPANY_PROFILE;
+    console.warn("Using local/default company profile:", error);
   }
+
+  return localProfile || { ...DEFAULT_COMPANY_PROFILE };
 }
 
-/**
- * 3. Save or Update Company Profile
- * @param {Object} updatedProfile - Full or partial profile fields to update
- */
-export async function saveCompanyProfile(updatedProfile) {
+export async function saveCompanyProfile(profileData) {
+  const merged = {
+    ...DEFAULT_COMPANY_PROFILE,
+    ...profileData,
+    bankDetails: {
+      ...DEFAULT_COMPANY_PROFILE.bankDetails,
+      ...(profileData.bankDetails || {})
+    },
+    upiDetails: {
+      ...DEFAULT_COMPANY_PROFILE.upiDetails,
+      ...(profileData.upiDetails || {})
+    },
+    updatedAt: new Date().toISOString()
+  };
+
   try {
-    const docRef = doc(db, COLLECTIONS.COMPANY, PROFILE_DOC_ID);
-    const dataToSave = {
-      ...updatedProfile,
-      updatedAt: new Date().toISOString()
-    };
+    localStorage.setItem(LOCAL_COMPANY_STORAGE_KEY, JSON.stringify(merged));
+  } catch (err) {
+    console.warn("Unable to save company profile in localStorage:", err);
+  }
 
-    await setDoc(docRef, dataToSave, { merge: true });
-    return { success: true, message: "Company profile updated successfully!" };
+  try {
+    await setDoc(COMPANY_DOC_REF, merged, { merge: true });
+    return { success: true, message: "Company profile updated successfully!", data: merged };
   } catch (error) {
-    console.error("Failed to save company profile:", error);
-    return { success: false, message: error.message };
+    console.warn("Firestore save fallback to local:", error);
+    return { success: true, message: "Company profile saved locally.", data: merged };
   }
 }
 
-/**
- * 4. Generate Dynamic UPI Payment URL & QR Link for Invoices
- * @param {string} upiId - Beneficiary UPI ID
- * @param {string} payeeName - Beneficiary Name
- * @param {number} amount - Invoice total balance payable
- * @param {string} invoiceNumber - Bill / Invoice reference
- */
-export function generateUpiPaymentDetails(upiId, payeeName, amount = 0, invoiceNumber = "") {
-  if (!upiId) return { upiUrl: "", qrUrl: "" };
+export function generateUpiPaymentDetails(upiId, payeeName = "AADESH TOURS", amount = 0, invoiceNumber = "") {
+  const cleanUpi = (upiId || "").trim();
+  const cleanAmount = Number(amount) > 0 ? Number(amount).toFixed(2) : "";
+  const note = invoiceNumber ? `Invoice ${invoiceNumber}` : "Aadesh Tours";
 
-  const cleanName = encodeURIComponent(payeeName || "Aadesh Tours");
-  const note = encodeURIComponent(`Bill ${invoiceNumber}`);
-  const formattedAmount = Number(amount) > 0 ? Number(amount).toFixed(2) : "";
-
-  // Standard UPI Intent URI scheme
-  let upiUrl = `upi://pay?pa=${upiId}&pn=${cleanName}&tn=${note}&cu=INR`;
-  if (formattedAmount) {
-    upiUrl += `&am=${formattedAmount}`;
+  if (!cleanUpi) {
+    return {
+      upiId: "",
+      upiUri: "",
+      amount: cleanAmount,
+      note
+    };
   }
 
-  // Google Chart API / QR generator (No backend required)
-  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUrl)}`;
+  const params = new URLSearchParams({
+    pa: cleanUpi,
+    pn: payeeName,
+    tn: note
+  });
+  if (cleanAmount) {
+    params.set("am", cleanAmount);
+    params.set("cu", "INR");
+  }
 
-  return { upiUrl, qrUrl };
+  return {
+    upiId: cleanUpi,
+    upiUri: `upi://pay?${params.toString()}`,
+    amount: cleanAmount,
+    note
+  };
 }
